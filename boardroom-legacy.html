@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boardroom Legacy - Leadership Simulation</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0b1020;color:#e8ecf8;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer}
+.app{max-width:1280px;margin:0 auto;padding:10px;min-height:100vh;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.5px;font-size:20px}.logo span{color:#5eead4}
+.ctrls{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#1a2342;border:1px solid #2d3a66;color:#cfd8ff;padding:6px 10px;border-radius:20px;font-size:13px}
+.chip.off{opacity:.5;text-decoration:line-through}
+.main{display:grid;grid-template-columns:1fr 330px;gap:10px;flex:1}
+@media(max-width:960px){.main{grid-template-columns:1fr}}
+.stage{position:relative;height:380px;border-radius:16px;overflow:hidden;perspective:900px;border:1px solid #2d3a66;box-shadow:0 10px 40px #0008}
+.wall{position:absolute;inset:0 0 38% 0;background:linear-gradient(#27345e,#1a2342)}
+.win{position:absolute;top:8%;height:42%;width:22%;background:linear-gradient(#78b6ff,#e6f3ff 70%);border:4px solid #0f1730;border-radius:4px;overflow:hidden}
+.win i{position:absolute;bottom:0;background:#34507d;width:14%;opacity:.8}
+.floor{position:absolute;left:-20%;right:-20%;bottom:-10%;height:55%;background:repeating-linear-gradient(90deg,#2a3358 0 60px,#323d68 60px 120px);transform:rotateX(55deg);transform-origin:bottom}
+.theme-hr .wall{background:linear-gradient(#3a2f5e,#241d42)}.theme-fin .wall{background:linear-gradient(#1f4a4a,#12302f)}.theme-sec .wall{background:linear-gradient(#4a2530,#2c1219)}.theme-open .wall{background:linear-gradient(#2d4a7a,#1c2f55)}
+.table{position:absolute;bottom:14%;left:8%;right:8%;height:46px;background:linear-gradient(#8b6a47,#5a4229);border-radius:10px;box-shadow:0 20px 20px #0007;transform:rotateX(18deg)}
+.plant{position:absolute;bottom:20%;font-size:46px}
+.board{position:absolute;top:10%;left:50%;transform:translateX(-50%);padding:6px 14px;background:#0f1730cc;border:1px solid #3b4b85;border-radius:8px;font-size:12px;color:#9fb0ee;letter-spacing:2px;text-transform:uppercase}
+.cast{position:absolute;bottom:16%;left:0;right:0;display:flex;justify-content:center;gap:5%;transform-style:preserve-3d;z-index:2}
+.person{position:relative;width:96px;height:190px;transform-style:preserve-3d;animation:sway 4s ease-in-out infinite;transition:transform .4s,filter .4s;filter:brightness(.65)}
+.person.act{filter:brightness(1.1) drop-shadow(0 0 14px #5eead488);transform:scale(1.12) translateZ(40px);z-index:5}
+@keyframes sway{0%,100%{rotateY:0;margin-top:0}50%{margin-top:-4px}}
+.person .sh{position:absolute;bottom:-8px;left:8px;width:80px;height:16px;border-radius:50%;background:#0009;filter:blur(3px)}
+.torso{position:absolute;bottom:0;left:14px;width:68px;height:108px;border-radius:26px 26px 8px 8px;background:linear-gradient(100deg,var(--s2),var(--s) 45%,var(--s2));box-shadow:inset -8px -6px 14px #0006,inset 6px 4px 10px #fff3}
+.tie{position:absolute;left:30px;top:8px;width:10px;height:50px;background:var(--t);clip-path:polygon(25% 0,75% 0,100% 15%,60% 100%,40% 100%,0 15%)}
+.collar{position:absolute;left:20px;top:0;width:28px;height:16px;background:#fff;clip-path:polygon(0 0,100% 0,50% 100%)}
+.arm{position:absolute;bottom:34px;width:18px;height:76px;border-radius:10px;background:linear-gradient(90deg,var(--s2),var(--s));box-shadow:inset -4px 0 8px #0005;transform-origin:top}
+.arm.l{left:0;animation:armL 3.2s infinite ease-in-out}.arm.r{right:0;animation:armR 3.6s infinite ease-in-out}
+.act .arm.r{animation:gest .7s infinite ease-in-out}
+@keyframes armL{50%{transform:rotate(4deg)}}@keyframes armR{50%{transform:rotate(-4deg)}}@keyframes gest{50%{transform:rotate(-26deg)}}
+.hand{position:absolute;bottom:-6px;left:1px;width:16px;height:16px;border-radius:50%;background:var(--k)}
+.head{position:absolute;top:0;left:22px;width:52px;height:60px;border-radius:48% 48% 44% 44%;background:radial-gradient(circle at 35% 30%,var(--k2),var(--k) 60%,var(--k3));box-shadow:inset -6px -8px 10px #0004;z-index:3;animation:nod 5s infinite}
+@keyframes nod{0%,100%{transform:rotate(0)}30%{transform:rotate(3deg)}70%{transform:rotate(-3deg)}}
+.act .head{animation:nod 1.4s infinite}
+.hair{position:absolute;top:-4px;left:-3px;width:58px;height:30px;border-radius:50% 50% 30% 30%;background:var(--h);box-shadow:inset 0 -4px 6px #0005}
+.hair.long{height:64px;z-index:-1;border-radius:40% 40% 20% 20%;top:-3px}
+.eye{position:absolute;top:28px;width:7px;height:8px;border-radius:50%;background:#1a1a1a;animation:blink 4s infinite}
+.eye.a{left:14px}.eye.b{right:14px}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.mouth{position:absolute;bottom:10px;left:19px;width:14px;height:5px;border-radius:0 0 10px 10px;background:#7a2a2a}
+.talk .mouth{animation:talk .22s infinite alternate}
+@keyframes talk{to{height:11px;border-radius:50%}}
+.name{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;background:#0f1730dd;border:1px solid #3b4b85;padding:2px 8px;border-radius:10px}
+.dlg{background:linear-gradient(#18224a,#111936);border:1px solid #2d3a66;border-radius:14px;padding:14px;min-height:120px;position:relative}
+.dlg .who{font-weight:700;color:#5eead4;margin-bottom:4px;font-size:14px}
+.dlg .txt{font-size:17px;line-height:1.45}
+.btn{background:linear-gradient(135deg,#14b8a6,#3b82f6);border:0;color:#fff;font-weight:700;padding:10px 18px;border-radius:10px;font-size:15px;transition:.2s;box-shadow:0 4px 14px #14b8a655}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.btn.sec{background:#1a2342;border:1px solid #3b4b85;box-shadow:none}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.choice{display:block;width:100%;text-align:left;background:#141c3d;border:1px solid #33427a;color:#e8ecf8;padding:12px 14px;border-radius:12px;margin-top:8px;font-size:15px;transition:.2s;animation:rise .4s both}
+.choice:hover{border-color:#5eead4;background:#1a2550;transform:translateX(5px)}
+.choice b{color:#5eead4;margin-right:6px}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.panel{background:#101734;border:1px solid #2d3a66;border-radius:14px;padding:12px}
+.panel h3{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#8fa2e8;margin-bottom:8px}
+.stat{margin-bottom:8px}.stat .l{display:flex;justify-content:space-between;font-size:13px}
+.bar{height:9px;background:#1c2650;border-radius:6px;overflow:hidden;margin-top:3px}
+.fill{height:100%;border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.emp{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#111;flex:none}
+.emp .bar{flex:1;margin:0}
+.delta{animation:pop 1.6s both;font-weight:700}
+@keyframes pop{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:1}}
+.pos{color:#4ade80}.neg{color:#f87171}
+.title{text-align:center;padding:40px 16px}
+.title h1{font-size:clamp(34px,7vw,66px);background:linear-gradient(90deg,#5eead4,#60a5fa,#c084fc);-webkit-background-clip:text;color:transparent;animation:rise .8s both}
+.title p{max-width:640px;margin:14px auto;color:#b8c4f0;line-height:1.55}
+.score{font-size:76px;font-weight:900;background:linear-gradient(#5eead4,#3b82f6);-webkit-background-clip:text;color:transparent}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.log{font-size:12px;color:#9fb0ee;max-height:120px;overflow:auto}
+.prog{display:flex;gap:4px}.prog i{flex:1;height:5px;border-radius:3px;background:#1c2650}.prog i.d{background:#5eead4}.prog i.c{background:#3b82f6}
+</style></head><body><div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo,useCallback}=React;
+
+const CH={
+ n:{name:"Narrator",role:"",c:"#9fb0ee"},
+ priya:{name:"Priya Nair",role:"Engineering Lead",s:"#2b6cb0",s2:"#1a4278",k:"#c68b62",k2:"#dba37b",k3:"#9a6a45",h:"#1a1210",t:"#e53e3e",long:1,g:"f",c:"#60a5fa"},
+ marcus:{name:"Marcus Lee",role:"Head of Sales",s:"#4a5568",s2:"#2d3748",k:"#e0b08a",k2:"#f0c8a6",k3:"#b78a66",h:"#5a3a1e",t:"#38a169",g:"m",c:"#a0aec0"},
+ ananya:{name:"Ananya Rao",role:"Senior Designer",s:"#9f4a8f",s2:"#6b2d62",k:"#b8794f",k2:"#cf9168",k3:"#8d5a38",h:"#0d0a09",t:"#f6e05e",long:1,g:"f",c:"#f0abfc"},
+ rahul:{name:"Rahul Mehta",role:"Product Manager",s:"#2f855a",s2:"#1c5639",k:"#c58a60",k2:"#dba37b",k3:"#97663f",h:"#15100d",t:"#ed8936",g:"m",c:"#4ade80"},
+ meera:{name:"Meera Iyer",role:"Data Analyst",s:"#c05621",s2:"#7b341e",k:"#bf8760",k2:"#d6a07a",k3:"#936040",h:"#1a1210",t:"#fff",long:1,g:"f",c:"#fb923c"},
+ daniel:{name:"Daniel Cruz",role:"CFO",s:"#1a202c",s2:"#0b0f17",k:"#e8c19d",k2:"#f5d6b9",k3:"#bf9570",h:"#a0a0a0",t:"#805ad5",g:"m",c:"#c4b5fd"},
+ arjun:{name:"Arjun Das",role:"Junior Engineer",s:"#718096",s2:"#4a5568",k:"#c28a5f",k2:"#d9a37b",k3:"#946440",h:"#0d0a09",t:"#4299e1",g:"m",c:"#67e8f9"},
+ you:{name:"You (CEO)",role:"",c:"#5eead4"}
+};
+const TEAM=["priya","marcus","ananya","rahul","meera","daniel","arjun"];
+const STATS=[["morale","Team Morale","#f472b6"],["prod","Productivity","#60a5fa"],["trust","Trust","#5eead4"],["budget","Budget","#facc15"],["rep","Reputation","#c084fc"]];
+
+const S=[
+{title:"The Missed Deadline",room:"Boardroom - 32nd Floor",theme:"",cast:["priya","marcus"],
+ lines:[["n","Monday, 9 AM. The biggest client launch is in five days, and the build is behind schedule."],["marcus","I promised the client Friday. If we slip, we lose the contract. Priya's team has to deliver."],["priya","We told Sales three times the scope was unrealistic. My engineers are already working weekends."],["n","Both leaders look at you. The room goes quiet."]],
+ choices:[
+ {t:"Cut features from the launch and renegotiate scope with the client.",fx:{prod:4,trust:8,rep:-3,morale:8},em:{priya:10,marcus:-8},sk:{strategy:3,integrity:2},out:"The client grumbles but accepts a phased launch. Engineering feels heard; Marcus feels exposed.",r:["priya","Thank you. We can build this properly now."]},
+ {t:"Order mandatory overtime and push to hit Friday.",fx:{prod:8,morale:-18,trust:-8,budget:-4},em:{priya:-18,arjun:-14,marcus:8},sk:{decisive:3},out:"You hit the date, but two engineers send resignation hints and bugs surface after launch.",r:["priya","We will do it. But do not expect this again."]},
+ {t:"Bring both leaders together to co-own a joint recovery plan.",fx:{trust:10,morale:3,prod:3},em:{priya:5,marcus:5},sk:{empathy:2,strategy:2,decisive:1},out:"The joint plan cuts the scope by 20% and adds a daily sync. Collaboration improves.",r:["marcus","Fine. I will talk to the client tonight with Priya's numbers."]}]},
+{title:"The Burnout Signal",room:"Design Studio",theme:"open",cast:["ananya","rahul"],
+ lines:[["n","Tuesday. Ananya's work quality has dipped and she has skipped lunch all week."],["ananya","I need to tell you something. I have been working nights for two months. I am exhausted."],["rahul","Her designs are critical to the next sprint. I really cannot lose her now."]],
+ choices:[
+ {t:"Give her two weeks of leave and redistribute her tasks.",fx:{morale:10,trust:10,prod:-6,budget:-3},em:{ananya:25,rahul:-6},sk:{empathy:3,integrity:1},out:"Ananya returns refreshed and the team sees you value people over output.",r:["ananya","I did not expect that. Thank you, truly."]},
+ {t:"Ask her to push through until the sprint ends, then offer a bonus.",fx:{prod:5,morale:-8,budget:-4,trust:-5},em:{ananya:-15,rahul:5},sk:{decisive:2},out:"The sprint is delivered, but Ananya's quality drops and she starts job hunting.",r:["ananya","A bonus does not fix sleep, but okay."]},
+ {t:"Reduce her workload, hire a contractor, and set up wellness check-ins.",fx:{morale:7,trust:7,budget:-8,prod:2},em:{ananya:15,rahul:3},sk:{strategy:3,empathy:2},out:"A sustainable fix. It costs money, but the whole team notices the new norms.",r:["rahul","Alright, a contractor works. Let me brief them."]}]},
+{title:"Who Deserves Credit?",room:"Product War Room",theme:"hr",cast:["meera","rahul"],
+ lines:[["n","Wednesday. At the all-hands, Rahul presented an analysis that was actually built by Meera."],["meera","I stayed up three nights on that model. My name was not on a single slide."],["rahul","It was a team effort. I presented because I own the roadmap."]],
+ choices:[
+ {t:"Publicly correct the record and credit Meera in the next all-hands.",fx:{trust:10,morale:6,rep:2},em:{meera:20,rahul:-15},sk:{integrity:3,empathy:1},out:"Meera is recognised. Rahul is embarrassed but the credit culture improves.",r:["meera","Thank you for seeing my work."]},
+ {t:"Coach Rahul privately and ask him to apologise to Meera.",fx:{trust:7,morale:4},em:{meera:10,rahul:-4},sk:{integrity:2,empathy:2,strategy:1},out:"A quieter fix. Rahul apologises and they agree on a credit policy.",r:["rahul","You are right. I should have named her. I will fix it."]},
+ {t:"Stay out of it; it is a team matter.",fx:{trust:-12,morale:-8},em:{meera:-22,rahul:4},sk:{decisive:-1},out:"Meera feels abandoned and stops sharing ideas. Others notice.",r:["meera","Understood. I will keep my ideas to myself, then."]}]},
+{title:"The Budget Squeeze",room:"CFO Office",theme:"fin",cast:["daniel","priya"],
+ lines:[["n","Thursday. Quarterly numbers are weak, and finance wants decisive action."],["daniel","We need a fifteen percent cost cut this quarter. Layoffs are the fastest option."],["priya","We cannot lose engineers right now. Cut the marketing spend instead."]],
+ choices:[
+ {t:"Approve targeted layoffs of low-performing roles.",fx:{budget:18,morale:-16,trust:-10,prod:-3},em:{daniel:10,priya:-10,arjun:-12,meera:-8},sk:{decisive:3},out:"The books improve, but fear spreads and top talent updates resumes.",r:["daniel","Painful, but it protects the company."]},
+ {t:"Freeze hiring and cut vendor and travel spend; no layoffs.",fx:{budget:10,morale:4,trust:6,prod:-2},em:{daniel:2,priya:8},sk:{strategy:3,integrity:1},out:"Savings land near target and nobody loses a job. Trust rises.",r:["priya","That is a plan we can live with."]},
+ {t:"Take a leadership pay cut and ask everyone for ideas on savings.",fx:{budget:8,morale:10,trust:12,rep:3},em:{daniel:-3,priya:10,arjun:8,meera:8},sk:{empathy:3,integrity:2,strategy:1},out:"Your gesture inspires the team and employees surface savings you never saw.",r:["daniel","Bold. Let us see if the numbers hold."]}]},
+{title:"The Phishing Mistake",room:"Security Operations",theme:"sec",cast:["arjun","daniel"],
+ lines:[["n","Friday morning. An alert: a phishing link was clicked. Customer data may be exposed."],["arjun","I am so sorry. I thought it was an internal email. I will resign if you want."],["daniel","If we disclose, our reputation takes a hit. We could just fix it quietly."]],
+ choices:[
+ {t:"Disclose to affected customers immediately and retrain everyone.",fx:{rep:-4,trust:12,budget:-6,morale:2},em:{arjun:15,daniel:-6},sk:{integrity:3,strategy:1},out:"Customers respect your honesty. A handful leave, but most stay loyal.",r:["arjun","Thank you for not making this about blame."],flag:"honest"},
+ {t:"Fix it quietly and hope no one notices.",fx:{rep:3,trust:-8,budget:-2},em:{arjun:-5,daniel:8},sk:{decisive:1,integrity:-2},out:"For now it is quiet. But the risk of a later leak hangs over the company.",r:["daniel","Smart. Less noise."],flag:"hidden"},
+ {t:"Fire Arjun to show zero tolerance, and disclose.",fx:{trust:-10,morale:-12,rep:-2},em:{arjun:-40,priya:-10},sk:{decisive:2,empathy:-2},out:"The team sees one honest mistake punished. Psychological safety collapses.",r:["priya","That was unfair. Anyone could have clicked it."]}]},
+{title:"Remote Work Showdown",room:"Open Office",theme:"open",cast:["marcus","ananya","priya"],
+ lines:[["n","Next week. Leadership is split on the future of work."],["marcus","Sales works best in person. Bring everyone back five days a week."],["ananya","Our best work happens at home. Forcing people back will drive talent away."],["priya","A hybrid model could work, but we need clear rules."]],
+ choices:[
+ {t:"Mandate five days in the office.",fx:{prod:3,morale:-14,trust:-6},em:{ananya:-20,priya:-8,marcus:12},sk:{decisive:2},out:"Attendance rises but resignations follow within the month.",r:["ananya","Then I will take my portfolio elsewhere."]},
+ {t:"Adopt hybrid: three anchor days plus flexibility, reviewed in 90 days.",fx:{morale:10,prod:4,trust:7},em:{ananya:10,priya:8,marcus:-2},sk:{strategy:3,empathy:1},out:"A balanced policy and a data-driven review build credibility.",r:["priya","Clear and fair. Let us track the results."]},
+ {t:"Let each team decide its own working model.",fx:{morale:8,trust:4,prod:-2},em:{ananya:12,marcus:4,priya:4},sk:{empathy:2,decisive:-1,strategy:1},out:"Teams love the autonomy, but cross-team coordination becomes messy.",r:["marcus","As long as my team can meet clients in person."]}]},
+{title:"The Counteroffer",room:"Executive Lounge",theme:"hr",cast:["priya","daniel"],
+ lines:[["n","A rival firm has offered Priya a 40 percent raise. She tells you honestly."],["priya","I like it here, but I need to know my future matters to you."],["daniel","If we match her, everyone else will demand raises too."]],
+ choices:[
+ {t:"Match the offer and give her a larger leadership role.",fx:{budget:-10,trust:6,prod:3},em:{priya:20,daniel:-8,meera:-4},sk:{decisive:2,strategy:1},out:"Priya stays, though some colleagues grumble about pay fairness.",r:["priya","I will make this worth it."]},
+ {t:"Offer a growth path, equity, and a salary review for the whole team.",fx:{budget:-6,trust:10,morale:8},em:{priya:15,daniel:4,meera:6,arjun:6},sk:{strategy:3,integrity:1,empathy:1},out:"Priya stays, and the fair review lifts the whole team.",r:["daniel","A structured approach. I can defend that."]},
+ {t:"Let her go; no one is irreplaceable.",fx:{budget:4,prod:-12,morale:-10,trust:-8},em:{priya:-35,arjun:-10},sk:{decisive:1,empathy:-2},out:"Engineering loses direction for a quarter. Hiring costs eat the savings.",r:["priya","I wish you well."]}]},
+{title:"The Client Ask",room:"Boardroom - 32nd Floor",theme:"",cast:["marcus","meera","daniel"],
+ lines:[["n","Final quarter. A giant client wants the report numbers adjusted to look better before its board meeting."],["marcus","It is a tiny tweak. This client is thirty percent of our revenue."],["meera","The real data shows a decline. Changing it would be dishonest, and I will not sign it."]],
+ extra:{hidden:["daniel","And if the earlier breach gets out, we cannot afford another scandal."],honest:["daniel","Our transparent record may help us here. Clients know we play it straight."]},
+ choices:[
+ {t:"Refuse to alter the data, and present the real numbers with a recovery plan.",fx:{rep:10,trust:12,budget:-6,morale:6},em:{meera:20,marcus:-8,daniel:4},sk:{integrity:3,strategy:2},out:"The client is annoyed, then impressed by the plan. You keep the contract.",r:["meera","Thank you for protecting the truth."]},
+ {t:"Make the adjustment this once to protect revenue.",fx:{budget:12,rep:-14,trust:-18,morale:-8},em:{meera:-30,marcus:10},sk:{decisive:1,integrity:-3},out:"Revenue holds, but Meera resigns and an auditor later asks questions.",r:["marcus","Smart call. It keeps us alive."]},
+ {t:"Offer the client a candid conversation and a discount for a longer contract.",fx:{rep:5,trust:6,budget:-3},em:{meera:10,marcus:6},sk:{strategy:3,integrity:1,decisive:1},out:"Honesty plus a creative deal strengthens the relationship.",r:["marcus","Alright, I will pitch the extended deal."]}]}
+];
+
+/* AUDIO */
+const Audio_={ctx:null,mg:null,sg:null,timer:null,step:0,
+ init(){if(this.ctx)return;const C=window.AudioContext||window.webkitAudioContext;this.ctx=new C();this.mg=this.ctx.createGain();this.sg=this.ctx.createGain();this.mg.gain.value=.5;this.sg.gain.value=.8;this.mg.connect(this.ctx.destination);this.sg.connect(this.ctx.destination);},
+ tone(f,d,type,vol,dest,t0=0){const c=this.ctx,o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.05);},
+ startMusic(){this.init();if(this.ctx.state==="suspended")this.ctx.resume();if(this.timer)return;const ch=[[220,277,330],[196,247,294],[175,220,262],[196,247,294]];const play=()=>{const c=ch[Math.floor(this.step/4)%4];const n=c[this.step%3];this.tone(n,2.4,"sine",.08,this.mg);this.tone(n*2,1.2,"triangle",.03,this.mg,.2);if(this.step%4===0)this.tone(c[0]/2,3.5,"sine",.1,this.mg);this.step++;};play();this.timer=setInterval(play,900);},
+ stopMusic(){clearInterval(this.timer);this.timer=null;},
+ sfx(k){if(!this.ctx)return;const T=(f,d,ty,v,t)=>this.tone(f,d,ty,v,this.sg,t);
+  if(k==="click")T(660,.12,"square",.06,0);
+  if(k==="good"){[523,659,784].forEach((f,i)=>T(f,.3,"triangle",.12,i*.1));}
+  if(k==="bad"){[300,220,150].forEach((f,i)=>T(f,.35,"sawtooth",.07,i*.12));}
+  if(k==="whoosh")T(400,.25,"sine",.08,0);
+  if(k==="fanfare"){[523,659,784,1046,784,1046].forEach((f,i)=>T(f,.4,"triangle",.12,i*.15));}}
+};
+let VOICES=[];
+const loadV=()=>{VOICES=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/en/i.test(v.lang));};
+if(window.speechSynthesis){loadV();speechSynthesis.onvoiceschanged=loadV;}
+function speak(text,id,onEnd){
+ if(!window.speechSynthesis)return;speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);const c=CH[id]||{};
+ const idx=TEAM.indexOf(id);
+ if(VOICES.length){const fem=VOICES.filter(v=>/female|zira|samantha|susan|hazel|google uk english female/i.test(v.name));const mal=VOICES.filter(v=>!fem.includes(v));
+  const pool=c.g==="f"&&fem.length?fem:(c.g==="m"&&mal.length?mal:VOICES);u.voice=pool[Math.max(idx,0)%pool.length];}
+ u.pitch=id==="n"?.9:c.g==="f"?1.2:c.g==="m"?.85+(idx%3)*.1:1;u.rate=id==="n"?.95:1.02;
+ u.onend=onEnd;speechSynthesis.speak(u);
+}
+
+function Person({id,active,talking}){
+ const c=CH[id];
+ const st={"--s":c.s,"--s2":c.s2,"--k":c.k,"--k2":c.k2,"--k3":c.k3,"--h":c.h,"--t":c.t};
+ return <div className={"person"+(active?" act":"")+(talking?" talk":"")} style={st}>
+  <div className="sh"/>
+  <div className="arm l"><div className="hand"/></div>
+  <div className="torso"><div className="collar"/><div className="tie"/></div>
+  <div className="arm r"><div className="hand"/></div>
+  <div className="head">{c.long?<div className="hair long"/>:null}<div className="hair"/><div className="eye a"/><div className="eye b"/><div className="mouth"/></div>
+  <div className="name">{c.name}</div>
+ </div>;
+}
+function Stage({sc,speaker,talking}){
+ return <div className={"stage theme-"+sc.theme}>
+  <div className="wall"/>
+  {[6,38,70].map((l,i)=><div key={i} className="win" style={{left:l+"%"}}>{[10,30,52,72].map((x,j)=><i key={j} style={{left:x+"%",height:(25+((i*3+j*17)%45))+"%"}}/>)}</div>)}
+  <div className="board">{sc.room}</div>
+  <div className="floor"/>
+  <div className="plant" style={{left:"2%"}}>🪴</div><div className="plant" style={{right:"2%"}}>🌿</div>
+  <div className="table"/>
+  <div className="cast">{sc.cast.map(id=><Person key={id} id={id} active={speaker===id} talking={talking&&speaker===id}/>)}</div>
+ </div>;
+}
+function Typed({text,onDone,speed=22}){
+ const [n,setN]=useState(0);
+ useEffect(()=>{setN(0);const iv=setInterval(()=>setN(x=>{if(x>=text.length){clearInterval(iv);onDone&&onDone();return x;}return x+1;}),speed);return()=>clearInterval(iv);},[text]);
+ return <span>{text.slice(0,n)}</span>;
+}
+function Dash({stats,emps,idx,score,prev}){
+ return <div style={{display:"flex",flexDirection:"column",gap:10}}>
+  <div className="panel"><h3>Company Dashboard</h3>
+   {STATS.map(([k,l,col])=>{const d=prev?stats[k]-prev[k]:0;return <div className="stat" key={k}><div className="l"><span>{l}</span><span>{Math.round(stats[k])}{d!==0&&<span key={stats[k]} className={"delta "+(d>0?"pos":"neg")}> {d>0?"+":""}{Math.round(d)}</span>}</span></div><div className="bar"><div className="fill" style={{width:Math.max(0,Math.min(100,stats[k]))+"%",background:col}}/></div></div>;})}
+   <div style={{display:"flex",justifyContent:"space-between",marginTop:6}}><span>Leadership score</span><b style={{color:"#5eead4"}}>{score}</b></div>
+   <div className="prog" style={{marginTop:8}}>{S.map((_,i)=><i key={i} className={i<idx?"d":i===idx?"c":""}/>)}</div>
+  </div>
+  <div className="panel"><h3>Employee Morale</h3>
+   {TEAM.map(id=><div className="emp" key={id}><div className="av" style={{background:CH[id].c}}>{CH[id].name[0]}</div><div style={{width:92,lineHeight:1.1}}>{CH[id].name.split(" ")[0]}<br/><small style={{color:"#8fa2e8"}}>{CH[id].role}</small></div><div className="bar"><div className="fill" style={{width:emps[id]+"%",background:emps[id]>60?"#4ade80":emps[id]>35?"#facc15":"#f87171"}}/></div><span>{emps[id]>60?"😊":emps[id]>35?"😐":"😟"}</span></div>)}
+  </div>
+ </div>;
+}
+
+function calc(stats,skills){
+ const avg=(STATS.reduce((a,[k])=>a+stats[k],0))/5;
+ const sk=Object.values(skills).map(v=>Math.max(0,Math.min(100,v/14*100)));
+ const skA=sk.reduce((a,b)=>a+b,0)/sk.length;
+ return Math.round(Math.max(0,Math.min(100,avg*.5+skA*.5)));
+}
+const clamp=v=>Math.max(0,Math.min(100,v));
+const INIT_STATS={morale:60,prod:60,trust:60,budget:60,rep:60};
+const INIT_EMP=Object.fromEntries(TEAM.map(i=>[i,60]));
+const INIT_SK={empathy:0,strategy:0,integrity:0,decisive:0};
+
+function Final({stats,emps,skills,fired,onRestart,score}){
+ const [n,setN]=useState(0);
+ useEffect(()=>{const iv=setInterval(()=>setN(x=>x<score?x+1:x),25);return()=>clearInterval(iv);},[score]);
+ const rank=fired?"Removed by the Board":score>=85?"Visionary Leader":score>=70?"Trusted Executive":score>=55?"Capable Manager":score>=40?"Developing Leader":"Leadership Crisis";
+ const top=Object.entries(skills).sort((a,b)=>b[1]-a[1])[0][0];
+ const style={empathy:"People-first coach",strategy:"Strategic architect",integrity:"Principled guardian",decisive:"Decisive commander"}[top];
+ const best=TEAM.slice().sort((a,b)=>emps[b]-emps[a])[0],worst=TEAM.slice().sort((a,b)=>emps[a]-emps[b])[0];
+ useEffect(()=>{Audio_.sfx(score>=55&&!fired?"fanfare":"bad");},[]);
+ return <div className="panel" style={{padding:20,animation:"rise .6s both"}}>
+  <div style={{textAlign:"center"}}><h3>Final Leadership Assessment</h3><div className="score">{n}</div>
+  <h2 style={{color:"#5eead4"}}>{rank}</h2><p style={{color:"#b8c4f0",marginTop:6}}>{fired?"A critical metric collapsed and the board stepped in. ":""}Dominant style: <b>{style}</b></p></div>
+  <div className="grid2" style={{marginTop:16}}>
+   <div><h3>Leadership Skills</h3>{Object.entries(skills).map(([k,v])=><div className="stat" key={k}><div className="l"><span style={{textTransform:"capitalize"}}>{k==="decisive"?"Decisiveness":k}</span><span>{Math.round(clamp(v/14*100))}%</span></div><div className="bar"><div className="fill" style={{width:clamp(v/14*100)+"%",background:"linear-gradient(90deg,#14b8a6,#3b82f6)"}}/></div></div>)}</div>
+   <div><h3>Company Health</h3>{STATS.map(([k,l,c])=><div className="stat" key={k}><div className="l"><span>{l}</span><span>{Math.round(stats[k])}</span></div><div className="bar"><div className="fill" style={{width:clamp(stats[k])+"%",background:c}}/></div></div>)}</div>
+  </div>
+  <p style={{marginTop:12,lineHeight:1.6}}>🏆 Most engaged employee: <b>{CH[best].name}</b> ({emps[best]}%). ⚠️ Most at risk: <b>{CH[worst].name}</b> ({emps[worst]}%).</p>
+  <div className="row" style={{justifyContent:"center"}}><button className="btn" onClick={onRestart}>↻ Play Again</button></div>
+ </div>;
+}
+
+function App(){
+ const [phase,setPhase]=useState("title");
+ const [idx,setIdx]=useState(0),[li,setLi]=useState(0);
+ const [stats,setStats]=useState(INIT_STATS),[prev,setPrev]=useState(null);
+ const [emps,setEmps]=useState(INIT_EMP),[skills,setSkills]=useState(INIT_SK);
+ const [flags,setFlags]=useState({}),[outcome,setOutcome]=useState(null);
+ const [typing,setTyping]=useState(false),[fired,setFired]=useState(false),[log,setLog]=useState([]);
+ const [mus,setMus]=useState(true),[sfx,setSfx]=useState(true),[voice,setVoice]=useState(true);
+ const sc=S[idx];
+ const lines=useMemo(()=>{if(phase==="title"||phase==="final")return[];const l=sc.lines.slice();if(sc.extra){const f=Object.keys(sc.extra).find(k=>flags[k]);if(f)l.splice(l.length-1,0,sc.extra[f]);}return l;},[idx,phase,flags]);
+ const line=phase==="scene"?lines[li]:phase==="outcome"?outcome.reaction:null;
+ const score=calc(stats,skills);
+
+ const sf=k=>{if(sfx)Audio_.sfx(k);};
+ useEffect(()=>{if(Audio_.mg)Audio_.mg.gain.value=mus?.5:0;},[mus]);
+ useEffect(()=>{if(Audio_.sg)Audio_.sg.gain.value=sfx?.8:0;},[sfx]);
+ useEffect(()=>{if(!voice&&window.speechSynthesis)speechSynthesis.cancel();},[voice]);
+ useEffect(()=>{if(line&&voice)speak(line[1],line[0]);},[line,voice,phase]);
+ useEffect(()=>{if(phase==="choice"&&voice)speak("What will you do? Choose your decision.","n");},[phase]);
+
+ const start=()=>{Audio_.init();Audio_.ctx.resume();Audio_.sg.gain.value=sfx?.8:0;Audio_.startMusic();Audio_.mg.gain.value=mus?.5:0;Audio_.sfx("whoosh");reset(true);};
+ const reset=(go)=>{if(window.speechSynthesis)speechSynthesis.cancel();setIdx(0);setLi(0);setStats(INIT_STATS);setPrev(null);setEmps(INIT_EMP);setSkills(INIT_SK);setFlags({});setOutcome(null);setFired(false);setLog([]);setPhase(go?"scene":"title");};
+ const next=()=>{sf("click");if(typing){setTyping(false);}
+  if(li<lines.length-1)setLi(li+1);else setPhase("choice");};
+ const pick=(c)=>{
+  const ns={...stats};Object.entries(c.fx).forEach(([k,v])=>ns[k]=clamp(ns[k]+v));
+  const ne={...emps};Object.entries(c.em).forEach(([k,v])=>ne[k]=clamp(ne[k]+v));
+  const nk={...skills};Object.entries(c.sk).forEach(([k,v])=>nk[k]=Math.max(0,nk[k]+v));
+  setPrev(stats);setStats(ns);setEmps(ne);setSkills(nk);
+  if(c.flag)setFlags({...flags,[c.flag]:1});
+  const good=Object.values(c.fx).reduce((a,b)=>a+b,0)>=0;sf(good?"good":"bad");
+  setLog(l=>[...l,sc.title+": "+c.out]);
+  setOutcome({text:c.out,reaction:c.r,ns,ne});setPhase("outcome");
+ };
+ const cont=()=>{sf("click");
+  if(Math.min(...Object.values(outcome.ns))<=0||Math.min(...Object.values(outcome.ne))<=0){setFired(true);setPhase("final");return;}
+  if(idx>=S.length-1){setPhase("final");return;}
+  setIdx(idx+1);setLi(0);setPrev(null);setPhase("scene");};
+ const spk=line?line[0]:null;
+ const showSc=phase==="title"?S[0]:sc;
+
+ return <div className="app">
+  <div className="top"><div className="logo">BOARDROOM <span>LEGACY</span></div>
+   <div className="ctrls">
+    <button className={"chip"+(mus?"":" off")} onClick={()=>{Audio_.init();if(!Audio_.timer)Audio_.startMusic();setMus(!mus);}}>🎵 Music</button>
+    <button className={"chip"+(sfx?"":" off")} onClick={()=>setSfx(!sfx)}>🔔 SFX</button>
+    <button className={"chip"+(voice?"":" off")} onClick={()=>setVoice(!voice)}>🎙️ Voice</button>
+    {phase!=="title"&&<button className="chip" onClick={()=>{if(confirm("Restart the simulation?"))reset(false);}}>↻ Restart</button>}
+   </div></div>
+  {phase==="title"&&<div className="panel title"><h1>BOARDROOM LEGACY</h1><p>You are the new CEO of NovaCorp. Over eight crises you will face deadlines, burnout, ethics and budgets. Every decision changes your company, your people, and your legacy.</p><p style={{fontSize:13}}>🔊 Best with sound on. Voices use your browser's built-in speech.</p><button className="btn" style={{fontSize:18,padding:"14px 30px"}} onClick={start}>▶ Start Simulation</button></div>}
+  {phase!=="final"&&phase!=="title"&&<div className="main"><div style={{display:"flex",flexDirection:"column",gap:10}}>
+   <div style={{fontSize:13,color:"#8fa2e8"}}>Scenario {idx+1} of {S.length} - <b style={{color:"#e8ecf8"}}>{sc.title}</b></div>
+   <Stage sc={sc} speaker={spk} talking={typing}/>
+   <div className="dlg">
+    {phase==="scene"&&<><div className="who">{CH[line[0]].name}{CH[line[0]].role&&" - "+CH[line[0]].role}</div><div className="txt"><Typed key={idx+"-"+li} text={line[1]} onDone={()=>setTyping(false)}/></div>
+     <div className="row"><button className="btn" onClick={next}>{li<lines.length-1?"Next ▸":"Decide ▸"}</button><button className="chip" onClick={()=>speak(line[1],line[0])}>🔁 Replay voice</button></div></>}
+    {phase==="choice"&&<><div className="who">Your decision</div>{sc.choices.map((c,i)=><button key={i} className="choice" style={{animationDelay:i*.12+"s"}} onClick={()=>pick(c)}><b>{String.fromCharCode(65+i)}.</b>{c.t}</button>)}</>}
+    {phase==="outcome"&&<><div className="who">{CH[outcome.reaction[0]].name}</div><div className="txt"><Typed key={"o"+idx} text={outcome.reaction[1]} onDone={()=>setTyping(false)}/></div>
+     <p style={{marginTop:10,color:"#fde68a"}}>📈 {outcome.text}</p><div className="row"><button className="btn" onClick={cont}>{idx>=S.length-1?"See Assessment ▸":"Next Scenario ▸"}</button></div></>}
+   </div></div>
+   <Dash stats={stats} emps={emps} idx={idx} score={score} prev={prev}/></div>}
+  {phase==="final"&&<div className="main" style={{gridTemplateColumns:"1fr"}}><div style={{display:"flex",flexDirection:"column",gap:10}}><Final stats={stats} emps={emps} skills={skills} fired={fired} score={score} onRestart={()=>reset(false)}/>
+   <div className="panel"><h3>Decision Log</h3><div className="log">{log.map((l,i)=><p key={i}>• {l}</p>)}</div></div></div></div>}
+ </div>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script></body></html>
